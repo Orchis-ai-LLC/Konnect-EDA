@@ -11,7 +11,7 @@ Mozilla Public License 2.0.
 
 ## Licenses used
 
-- MIT License: 380 component(s)
+- MIT License: 385 component(s)
 - Unicode License v3: 19 component(s)
 - Apache License 2.0: 12 component(s)
 - BSD 3-Clause "New" or "Revised" License: 7 component(s)
@@ -6077,6 +6077,40 @@ SOFTWARE.
 
 Used by:
 
+- i_float 5.0.0 (https://github.com/iShape-Rust/iFloat)
+- i_shape 5.0.0 (https://github.com/iShape-Rust/i_shape)
+
+```
+MIT License
+
+Copyright (c) 2023 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+---
+
+## MIT License
+
+Used by:
+
 - fluent-uri 0.4.1 (https://github.com/yescallop/fluent-uri-rs)
 
 ```
@@ -6142,7 +6176,43 @@ SOFTWARE.
 
 Used by:
 
+- i_tree 0.20.0 (https://github.com/iShape-Rust/iTree)
+
+```
+MIT License
+
+Copyright (c) 2024 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
+---
+
+## MIT License
+
+Used by:
+
+- topola_specctra 0.1.0 (https://codeberg.org/topola/topola)
 - bimap 0.6.3 (https://github.com/billyrieger/bimap-rs/)
+- i_key_sort 0.12.0 (https://github.com/iShape-Rust/iKeySort)
+- i_overlay 9.2.0 (https://github.com/iShape-Rust/iOverlay)
 - jni-macros 0.22.4 (https://github.com/jni-rs/jni-rs)
 - jni-sys-macros 0.4.1 (https://github.com/jni-rs/jni-sys)
 - jni 0.22.4 (https://github.com/jni-rs/jni-rs)
@@ -6155,7 +6225,6 @@ Used by:
 - rsqlite-vfs 0.1.1
 - rustls-platform-verifier-android 0.1.1 (https://github.com/rustls/rustls-platform-verifier)
 - siphasher 1.0.3 (https://github.com/jedisct1/rust-siphash)
-- topola_specctra 0.1.0 (https://codeberg.org/topola/topola)
 - topola_specctra_derive 0.1.0 (https://codeberg.org/topola/topola)
 - utf8-chars 3.0.7 (https://github.com/A1-Triard/utf8-chars)
 - uuid-simd 0.8.0 (https://github.com/Nugine/simd)

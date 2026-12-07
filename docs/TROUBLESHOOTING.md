@@ -11,7 +11,7 @@ your board. Generic and fabrication-only exports retain file-based behavior.
 
 If positions move after upgrading, review old anchor-compensation offsets in
 your correction policy. Midpoints now precede user corrections, so old
-workarounds can double-correct them. See [JLCPCB coordinates and evidence](JLCPCB_CPL_CORRECTIONS.md).
+workarounds can double-correct them. See [JLCPCB coordinates and evidence](https://github.com/Orchis-ai-LLC/Konnect-EDA/blob/main/docs/JLCPCB_CPL_CORRECTIONS.md).
 Always inspect the fabricator's placement preview before ordering.
 
 ## IPC operation returned `ipc_outcome_unknown`
@@ -100,25 +100,39 @@ process, with per-file detail, or `earlier` for a recorded state without it.
 `konnect status` always scans. Nothing rewrites guidance. Run `konnect init` to
 update. It overwrites `different` files, so save any edits you made first.
 
+A project install (`konnect init --project`) is checked the same way and
+reported as `guidance.claude_project`. The server looks from its working
+directory, then from `CLAUDE_PROJECT_DIR`, up to the repository root, as
+Claude Code does for project skills, and reports the nearest install. If
+`status` shows the hooks `current` but they never fire, check where Claude Code
+starts: it reads `settings.local.json` from the folder it starts in on Windows
+and from the repository root elsewhere, so install at the repository root. Its
+record is `<dir>/.claude/.konnect-guidance-checked-claude`, kept only when the
+project has Konnect's marker. Use `konnect status --project` and
+`konnect init --project` for it.
+
 ## "KiCAD IPC socket path not configured"
 
 Any tool that talks to a live KiCAD session (`save_project`, PCB editing,
 `check_kicad_ui`, …) needs the IPC socket address.
 
-**At startup** — once, and only then — Konnect resolves it in order: the
-`ipc_address` in your config, then `KICAD_API_SOCKET` (set only for plugins
-KiCad launches itself), then the platform default — `<temp dir>/kicad/api.sock`,
-used only if something is actually listening there. The startup log on stderr
-says which it picked, and warns when nothing was found.
+**At startup** Konnect resolves it in order: the `ipc_address` in your config,
+then `KICAD_API_SOCKET` (set only for plugins KiCad launches itself), then the
+platform default — `<temp dir>/kicad/api.sock`, used only if something is
+actually listening there. The startup log on stderr says which it picked, and
+warns when nothing was found.
 
-So **if KiCad is already running with the API enabled when Konnect starts**,
-no configuration is needed on any platform. That order matters and is easy to
-get wrong: an MCP client normally launches the Konnect server itself, before
-you open KiCad. Konnect does not re-probe afterwards, so a server started first
-stays unresolved for its whole life no matter what you open later. Start KiCad
-first, or restart the Konnect server (in most clients, reconnect the MCP
-server) once KiCad is up — or set `ipc_address` explicitly, which never depends
-on ordering.
+An MCP client normally launches the Konnect server itself, before you open
+KiCad. When startup found nothing, Konnect looks for the platform default again
+on every tool call, so starting KiCad (with the API enabled) afterwards needs no
+restart of Konnect (#222). An address from config, `KICAD_API_SOCKET` or startup
+is used as it is and never re-probed. `get_installation_info` reports the
+endpoint a call used; `ipc.source` is `detected_at_call` when that call found
+it. `ipc.origin` says where the address came from (`config_file`,
+`environment`, `detected`, `unresolved` or `unknown`), and `ipc.origin_path`
+names the settings file when it set the address. A stale address saved in a
+settings file is used even when KiCad now listens elsewhere: delete it from
+the file `ipc.origin_path` names, and restart the AI client.
 
 Where the probe looks differs by platform, because the endpoint does. On Linux
 and macOS the socket is a filesystem entry and its metadata is read. On Windows
@@ -153,7 +167,7 @@ Step by step (based on the diagnostic guide contributed in
 5. Confirm your AI client (Claude Code, Claude Desktop, …) has the `konnect`
    MCP server registered in its own config (`.mcp.json` or
    `claude_desktop_config.json`) pointing at the `konnect` binary — see
-   [examples/](../examples/). This registration is separate from the KiCAD
+   [examples/](https://github.com/Orchis-ai-LLC/Konnect-EDA/tree/main/examples). This registration is separate from the KiCAD
    plugin settings.
 6. Restart the AI client session so it spawns a fresh Konnect process that
    reads the saved settings.
@@ -164,15 +178,18 @@ Step by step (based on the diagnostic guide contributed in
    ```
 
 Alternative: launching the server from within KiCAD sets `KICAD_API_SOCKET`
-automatically, and a `konnect-settings.json` passed via `--config` can carry
-`ipc_socket_path` directly.
+automatically, and a settings file passed via `--config` can carry
+`ipc_address` directly. For Flatpak KiCad, see
+Install.
 
-## PCB tools return "KiCAD must be running with the board loaded"
+## PCB tools return "KiCad must be running with the requested board open"
 
 The IPC tools talk to KiCAD's **running PCB editor**. Open your board file in
 KiCAD first, and make sure the API is enabled (previous section).
 
-That message means the transport was unreachable. If KiCAD *is* running with
+That message, with `error.kind: "editor_unavailable"`, means the transport was
+unreachable or KiCAD answered without serving a board (for example, only the
+project manager is open). If KiCAD *is* running with
 that board open and a tool still refuses, the error you get back is the tool's
 own reason — "a polygon needs at least 3 points", "requested board … is not open
 in KiCAD" — and it names what to change about the request.
@@ -482,7 +499,7 @@ callable tools, the fix is to make the *first* listing complete:
 ```
 
 in `konnect.toml` in the working directory, or a `settings.json` beside the binary. Every toolset is then loaded at
-startup, so `tools/list` carries all 235 tools from the first call.
+startup, so `tools/list` carries all 244 tools from the first call.
 
 It is off by default because it costs what the router exists to save: roughly
 25K tokens per listing instead of ~2K. Turn it on only if your client needs it.

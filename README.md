@@ -21,7 +21,7 @@ plugin — a single Rust binary — that lets Claude, Codex and other AI assista
 design schematics and PCBs through the [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP). The result is an ordinary KiCad project you can open and edit.
 
-**228 tools across 21 on-demand toolsets.** Schematic capture, PCB layout and
+**237 tools across 21 on-demand toolsets.** Schematic capture, PCB layout and
 routing, ERC/DRC, design-review audits, JLCPCB part search, reference
 circuits, and a full manufacturing export pipeline — with bundled skills and agents
 that teach Claude KiCad conventions out of the box.
@@ -151,6 +151,49 @@ codex mcp add konnect -- /path/to/konnect --client codex
 Claude remains the default when `--client` is omitted. The installer tracks the
 two clients independently, and a Codex install does not create or modify
 `~/.claude`.
+
+To keep Konnect's Claude guidance out of sessions in unrelated repositories,
+install it into one project instead of your home directory:
+
+```bash
+konnect init --project            # the current directory
+konnect init --project path/to/dir
+konnect status --project
+konnect uninstall --project
+```
+
+Skills and agents go to `<dir>/.claude/`, and the hooks to
+`<dir>/.claude/settings.local.json`, because they hold this machine's path to
+`konnect` and do not belong in a file your team commits. The install marker is
+`<dir>/.claude/.konnect-installed-claude`, and the server records its check of
+that install beside it in `.konnect-guidance-checked-claude`. These three
+files are specific to this machine, so add `.claude/settings.local.json` and
+`.claude/.konnect-*` to the project's `.gitignore`. The skills and agents can
+be committed for your team. Nothing is written under your home directory, and
+`.mcp.json` is left as it is. `<dir>` must already exist and must not be your
+home directory; write a directory that starts with `-` as `./-dir`.
+`uninstall --project` removes Konnect's own files and hook entries from that
+project only when its install marker is there, that is, when
+`init --project` ran on this machine. Without the marker it removes nothing
+and says so, which keeps a team's committed skills and agents safe. That
+protection depends on the marker staying out of version control.
+
+Claude Code loads
+project skills and agents from the folder it starts in and every parent up to
+the repository root, so `konnect status` and the server look for a project
+install the same way: from the current directory up to the repository root
+(the server also searches from `CLAUDE_PROJECT_DIR` when Claude Code sets it).
+Outside a repository only the current directory is checked, and your home
+directory never is. `status` reports the nearest install and warns when the
+same guidance is also in `~/.claude`. The server reports it under
+`get_installation_info`, and notifies only about a project install Konnect
+made, one with the marker.
+
+Claude Code reads `settings.local.json`, and so the hooks, from the folder it
+starts in on Windows and from the repository root elsewhere. Run
+`konnect init --project` at the repository root and start Claude Code there,
+and the skills, agents and hooks all load on every platform.
+`--project` is for Claude only; Codex refuses it.
 
 `--help` on any subcommand prints that subcommand's usage and writes nothing —
 `konnect init --help` describes the installer rather than running it. An
@@ -296,6 +339,9 @@ the table above.
 - KiCad 10 (Windows is the most-tested platform; macOS works from the release
   binaries — see the [macOS section](#macos) above. Linux passes the automated
   tests but hasn't had per-platform QA yet)
+- On Linux, the downloads need x86_64 with glibc 2.35 or newer, such as
+  Ubuntu 22.04 or Debian 12 and later. The schematic viewer also needs
+  WebKitGTK 4.1 and libsoup 3.
 - `kicad-cli` (ships with KiCad — used for exports, ERC, DRC)
 - For PCB tools: KiCad running with the target board open (IPC API)
 
@@ -323,9 +369,10 @@ Questions about business licensing: [chris@orchis.ai](mailto:chris@orchis.ai).
 **Plugin doesn't appear in KiCad** — install via the Plugin and Content Manager (not
 manual copy), then restart KiCad.
 
-**PCB tools return "KiCAD must be running with the board loaded"** — open KiCad
+**PCB tools return "KiCad must be running with the requested board open"** — open KiCad
 with that board first; most PCB tools talk to the running PCB editor. Only an
-unreachable KiCad produces that message: if KiCad is running and the tool
+unreachable KiCad, or one with no board open in its PCB editor, produces that
+message: if KiCad is running with the board and the tool
 refuses anyway, the error is the tool's own reason for refusing.
 `place_component` can fall back to a closed board file when no KiCad process
 is reachable.

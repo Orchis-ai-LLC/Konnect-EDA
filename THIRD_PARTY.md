@@ -11,7 +11,9 @@ Konnect uses the `topola_specctra` parser, data model, and serializer from the
 [Topola project](https://codeberg.org/topola/topola) to validate and emit
 Specctra DSN syntax. Copyright 2024 Topola contributors; used under the MIT
 license. The MIT permission grant and warranty disclaimer reproduced below
-apply to this dependency.
+apply to this dependency. Konnect builds a copy of version 0.1.0 with one
+modification, adding the boundary's `clearance_class`; the modified copy is in
+`vendor/topola_specctra`, which describes the change.
 
 ## kicad-mcp-pro
 
