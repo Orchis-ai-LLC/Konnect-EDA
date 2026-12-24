@@ -3,16 +3,38 @@
 Canonical reference for every MCP tool exposed by Konnect. Generated from the Rust source (not from hand-maintained prose), so it reflects what the binary actually serves.
 
 
-## The guided surface (branch `konnect-guided`)
+## What your AI sees
 
-On this branch MCP clients see only the guided surface: 20 tools in six
-phases (`part_grounding`, `schematic_capture`, `schematic_verification`,
-`board_setup`, `routing`, `manufacturing`), each phase closed by a
-deterministic exit gate. `docs/TOOL_SYSTEM.md`
-describes each tool, phase and gate. The toolsets below are no longer served
-over MCP: they are the internal engine the guided tools call through
-`call_op`, with the same handlers, validators and tests, and the meta-tools
-are not listed to the model. This directory remains the engine's reference.
+Your AI sees 23 guided tools in six phases, and each phase lists only its own.
+The toolsets further down are the engine behind them. They are not offered to
+your AI, and are listed here for reference.
+
+| Tool | What it does | Phases |
+| --- | --- | --- |
+| `project_state` | Opens a project and says where it stands | all |
+| `phase_transition` | Moves to another phase once its checks pass, or starts a draft | all |
+| `transaction_rollback` | Restores the project from a checkpoint | all |
+| `query_graph` | Answers what is connected to what | all |
+| `pcb_shell` | Runs a command when no tool fits (stdio only) | all |
+| `catalog_search` | Finds symbols and footprints in the installed libraries | all |
+| `datasheet_fetch` | Reads datasheets; downloads only if you allow it | all |
+| `design_view` | Shows the AI a picture of the design | all |
+| `part_ground` | Records a part's pins and ratings from its datasheet | schematic |
+| `part_swap` | Replaces a part | schematic |
+| `part_import` | Adds a part's downloaded symbol, footprint and 3D model | schematic |
+| `rules_declare` | Records requirements, rails and netclasses | schematic, board, routing |
+| `schematic_apply` | Places parts, connects pins, adds and reuses sheets | schematic |
+| `schematic_cleanup` | Tidies the drawing | schematic |
+| `schematic_verify` | Checks the schematic | verification |
+| `erc_waiver_audit` | Reviews ERC findings and their waivers | verification |
+| `board_sync_stackup` | Brings the schematic, outline and stackup to the board | board setup |
+| `placement_apply` | Places footprints | board setup |
+| `placement_verify` | Checks the placement | board setup |
+| `routing_analyze` | Measures routes and geometry | board setup, routing |
+| `routing_apply` | Tracks, vias, pours, pairs and the autorouter | routing |
+| `board_verify` | Refills zones and runs KiCad's DRC | routing |
+| `mfg_export_audit` | Re-checks everything, then writes production files | manufacturing |
+
 
 ## Overview
 

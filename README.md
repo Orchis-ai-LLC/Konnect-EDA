@@ -6,7 +6,7 @@
 
 # Konnect-EDA
 
-**AI-assisted PCB design for KiCad 10**
+**AI-assisted PCB design for KiCad 11**
 
 [Website](https://konnect-eda.orchis.ai) ·
 [Download](https://github.com/Orchis-ai-LLC/Konnect-EDA/releases) ·
@@ -21,10 +21,11 @@ plugin — a single Rust binary — that lets Claude, Codex and other AI assista
 design schematics and PCBs through the [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP). The result is an ordinary KiCad project you can open and edit.
 
-**240 tools across 21 on-demand toolsets.** Schematic capture, PCB layout and
-routing, ERC/DRC, design-review audits, JLCPCB part search, reference
-circuits, and a full manufacturing export pipeline — with bundled skills and agents
-that teach Claude KiCad conventions out of the box.
+**23 guided tools in six phases.** A design moves through part grounding,
+schematic capture, schematic verification, board setup, routing and
+manufacturing. Each phase ends in a check that must pass, worked out from your
+saved files, before the AI may move on. Bundled skills teach your AI the
+workflow.
 
 > **Status: beta.** The core toolchain is tested and working, but this is a
 > young release and it wants real-world mileage. Bug reports and feature requests
@@ -52,30 +53,30 @@ source and maintained. Konnect-EDA works through KiCad's official IPC API and
 Instead of describing changes and applying them by hand, the AI works your project
 directly:
 
-- **Place and wire schematic components** — add resistors, ICs, connectors; wire them
-  together by pin name
-- **Lay out the PCB** — place, move, rotate, and route footprints in real time via
-  KiCad's IPC API, with full undo/redo integration
-- **Run design checks** — ERC, DRC, connectivity validation, decoupling audits,
-  power-rail review, BOM health checks
-- **Export production files** — Gerbers, drill, BOM, pick-and-place, 3D models, PDF
-- **Search JLCPCB parts** — search a local snapshot of the JLCPCB parts catalog and
-  suggest alternatives
-- **Start from reference circuits** — USB-C, LDO, buck converter, STM32, I2C and LED
-  templates
-- **Watch it happen** — a live schematic viewer auto-refreshes as the AI edits
+- **Start from datasheets** — each part's pins and ratings are taken from its
+  datasheet and cited. Konnect downloads one only after you allow it
+- **Draw the schematic** — place parts, connect pins by name, and split a design
+  into sheets, including one sheet used several times
+- **Check the design** — KiCad's ERC, plus supply ratings, decoupling, input
+  protection and pin functions
+- **Lay out the board** — outline, stackup, placement, copper pours and tracks
+- **Route** — differential pairs routed together and evened in length, and the
+  rest by hand or with the optional [Freerouting](https://github.com/freerouting/freerouting)
+- **Export production files** — Gerbers, drill, BOM and pick-and-place, only once
+  every check has passed
+- **Sketch first** — ask for a rough layout, to size a board say, and the checks
+  report instead of stopping the AI. A draft never yields production files
 
-The full tool catalog is in [tool-directory.md](tool-directory.md).
+The tools are listed in [tool-directory.md](tool-directory.md).
 
 ## How it works
 
-| Layer | Mechanism |
+| Job | How |
 |-------|-----------|
-| Schematic editing | Direct `.kicad_sch` S-expression editing with atomic writes (no KiCad required) |
-| PCB editing | KiCad 10 IPC API (NNG + protobuf) — real-time and undo-aware; single-footprint placement has a safe headless fallback |
-| Specctra routing | Revision-bound Rust DSN export, local Freerouting MCP routing, and strict one-transaction SES import; an authenticated KiCad 10 native-export bridge is explicit opt-in |
-| Exports & checks | `kicad-cli` subprocess (Gerber, PDF, ERC, DRC, …) |
-| Transport | MCP JSON-RPC over stdio (default), or Streamable HTTP (`transport = "http"` / `"both"`) |
+| Edits | KiCad 11's IPC API, into the KiCad window that has the project open, or into a KiCad that Konnect runs in the background |
+| Checks and exports | KiCad's own `kicad-cli` (ERC, DRC, Gerber, drill, …) |
+| Autorouting | Freerouting on your computer, optional; the result must pass KiCad's DRC |
+| Connection to your AI | MCP over stdio (default), or HTTP (`transport = "http"` or `"both"`) |
 
 ## Installation
 
@@ -87,30 +88,37 @@ The full tool catalog is in [tool-directory.md](tool-directory.md).
    build, so one download covers Apple Silicon and Intel. (The `konnect-pcm-*`
    assets are the KiCad plugin packages; the other archives are standalone
    server binaries.)
-2. Open KiCad 10 → **Plugin and Content Manager**
+2. Open KiCad 11 → **Plugin and Content Manager**
 3. Click **Install from File** and select the zip
 4. Restart KiCad
 
-Verify: open the **PCB Editor** → **Tools → External Plugins** → you should see
-**Konnect**.
+Verify: the **Plugin and Content Manager** lists **Konnect** under **Installed**.
 
-For KiCad 10, the Konnect settings dialog also offers an optional **native
-Specctra bridge**. When enabled, `export_specctra_dsn` can ask the active PCB
-Editor to generate its native DSN while Konnect still binds the export to the
-exact IPC snapshot and creates the strict reverse manifest used during SES
-import. The bridge is local-only, authenticated, disabled by default, and not
-the KiCad 11 integration path. Konnect uses its Rust exporter by default;
-`native_bridge_mode: "prefer"` enables fallback to Rust when the bridge is
-unavailable, while `"require"` refuses instead.
+**KiCad 11 is required.** KiCad 10 and older will not work; Konnect says so and
+names the version it found. KiCad 11 installs beside an older KiCad. **Open it
+once** before you start, and accept its default libraries: until then it has no
+symbols or footprints to offer.
 
-For end-to-end autorouting, run `check_freerouting`, then
-`export_specctra_dsn` → `route_specctra_dsn` →
-`plan_specctra_ses_import` / `apply_specctra_ses`. Readiness reports engine
-discovery, native-MCP compatibility, and complete bridge availability
-separately. The owned Java child is loopback-only and is reaped on success,
-failure, timeout, or cancellation. The first supported profile preserves fixed
-straight tracks and through vias; unlocked routing, arcs, zones, and unsupported
-geometry are rejected before mutation.
+A project from an older KiCad is upgraded to KiCad 11's format on the first
+edit, and the older version cannot open it after that. Keep a copy if you still
+need it there.
+
+**Updating.** Close your AI app first, so `konnect.exe` is not in use. Install
+the new zip the same way and answer **Yes** when KiCad asks whether to update.
+Release candidates share a version number in the plugin list; `konnect
+--version` tells them apart. Then run `konnect init` again.
+
+### Windows security warnings
+
+Windows may warn you the first time. The download is not code-signed yet, so
+SmartScreen can say "Windows protected your PC", and Defender or another
+antivirus can hold the file back. If you downloaded it from our
+[Releases](https://github.com/Orchis-ai-LLC/Konnect-EDA/releases) page, choose
+**More info → Run anyway**. If your antivirus removed `konnect.exe`, restore it
+from the antivirus's history and
+[tell us](https://github.com/Orchis-ai-LLC/Konnect-EDA/issues) which product
+flagged it. Never turn your antivirus off for Konnect. On a work computer, ask
+whoever manages it.
 
 ### Install guidance for your AI client
 
@@ -138,9 +146,9 @@ the bundle in the binary you run and marks each `current`, `different`, or
 the first start after `konnect init` compares the files, records
 the result in `~/.konnect`, and adds a one-line notice to its `initialize`
 instructions if guidance is out of sync. Later starts reuse that record, so
-guidance you chose to keep is not reported again. `get_installation_info`
-shows the result. Re-run `konnect init` to update it.
-It overwrites differing files, so keep a copy of any file you edited. `--client` remains accepted in server
+guidance you chose to keep is not reported again. Re-run `konnect init` to
+update it. It replaces only files that are still exactly what Konnect wrote.
+Your own skills, and any file you edited, are kept and listed. `--client` remains accepted in server
 commands for compatibility. For example, register a standalone binary with the
 Codex CLI using:
 
@@ -185,9 +193,8 @@ install the same way: from the current directory up to the repository root
 (the server also searches from `CLAUDE_PROJECT_DIR` when Claude Code sets it).
 Outside a repository only the current directory is checked, and your home
 directory never is. `status` reports the nearest install and warns when the
-same guidance is also in `~/.claude`. The server reports it under
-`get_installation_info`, and notifies only about a project install Konnect
-made, one with the marker.
+same guidance is also in `~/.claude`. The server notifies only about a project
+install Konnect made, one with the marker.
 
 Claude Code reads `settings.local.json`, and so the hooks, from the folder it
 starts in on Windows and from the repository root elsewhere. Run
@@ -201,12 +208,9 @@ argument Konnect does not recognise is an error rather than being ignored, so a
 typo such as `--cleint codex` stops instead of quietly installing for the
 default client.
 
-To verify which Konnect process an MCP client is actually using, call the
-always-visible `get_installation_info` tool. It reports the serving build,
-executable path, verified installation source when one can be proven, KiCad
-CLI and IPC detection, and restart guidance. A missing build commit or an
-`unknown` installation source means the available evidence was insufficient;
-it is not silently guessed from a directory name.
+To see which Konnect you have, run `konnect --version`. `konnect status` checks
+the installed guidance, and the AI's `project_state` tool says which KiCad it is
+working with.
 
 ### macOS
 
@@ -227,7 +231,7 @@ KiCad on macOS keeps its tools inside the app bundle and they are not on
 ```toml
 kicad_cli = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 kicad_binary = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad"
-# KiCad 10's IPC socket on macOS (enable it in KiCad:
+# KiCad's IPC socket on macOS, to work in an open window (enable it in KiCad:
 # Preferences → Plugins → "Enable KiCad API")
 ipc_address = "ipc:///tmp/kicad/api.sock"
 ```
@@ -258,7 +262,7 @@ the Windows build yet.
 After a PCM install, the server binary lives in your KiCad documents folder:
 
 ```
-C:\Users\<YOU>\Documents\KiCad\10.0\3rdparty\plugins\com_github_mixelpixx_konnect\bin\konnect.exe
+C:\Users\<YOU>\Documents\KiCad\11.0\3rdparty\plugins\com_github_mixelpixx_konnect\bin\konnect.exe
 ```
 
 Edit `%APPDATA%\Claude\claude_desktop_config.json`:
@@ -267,7 +271,7 @@ Edit `%APPDATA%\Claude\claude_desktop_config.json`:
 {
   "mcpServers": {
     "konnect": {
-      "command": "C:\\Users\\<YOU>\\Documents\\KiCad\\10.0\\3rdparty\\plugins\\com_github_mixelpixx_konnect\\bin\\konnect.exe"
+      "command": "C:\\Users\\<YOU>\\Documents\\KiCad\\11.0\\3rdparty\\plugins\\com_github_mixelpixx_konnect\\bin\\konnect.exe"
     }
   }
 }
@@ -286,64 +290,40 @@ schematic-viewer.exe path\to\your\root_schematic.kicad_sch
 
 Point it at the root sheet of a hierarchical design and every sub-sheet is rendered
 too, with a depth-indented sheet selector in the toolbar. Edits saved from KiCad (or
-made by the AI through the schematic tools) re-render only the sheets that changed
+made by the AI) re-render only the sheets that changed
 and refresh the view live — rendering runs against temp-folder snapshots, so the
 viewer never blocks KiCad from saving. Pan with click-drag, zoom with the wheel,
-`0` to fit, `R` to refresh, drag-and-drop to open a different file. Also launchable
-by the AI via the `open_schematic_viewer` tool.
+`0` to fit, `R` to refresh, drag-and-drop to open a different file.
 
 Needs the WebView2 runtime (pre-installed on Windows 10/11) and a KiCad install for
 `kicad-cli` (auto-discovered, or pass `--kicad-cli <path>`). The viewer ships in
 the plugin package, beside the server binary.
 
-## JLCPCB parts database
+## Datasheets and the internet
 
-The JLCPCB tools search a local SQLite file in Konnect-EDA's own format. Ask your
-AI to run `download_jlcpcb_database` to create it. The tool downloads the
-[kicad-jlcpcb-tools](https://bouni.github.io/kicad-jlcpcb-tools) community feed and
-converts it. It's a snapshot, so check stock before you order.
+Konnect reads datasheets that are in your project folder. To let it download
+them, or read PDFs elsewhere on your computer, run this yourself and type `yes`:
 
-By default the file is `%APPDATA%\konnect\jlcpcb.db` on Windows and
-`~/.konnect/jlcpcb.db` on macOS and Linux. To keep it somewhere else, set the
-**JLCPCB DB** field in the plugin settings dialog, or `jlcpcb_db_path` in your
-configuration file. Leave the setting empty to use the default.
+```bash
+konnect datasheets allow
+```
 
-The file holds one table, `components`:
-
-| Column | Type | Holds |
-| --- | --- | --- |
-| `LCSC` | text, primary key | LCSC part number, such as `C14663` |
-| `MFR_Part` | text | Manufacturer's part number |
-| `Package` | text | Package name |
-| `Manufacturer` | text | Manufacturer |
-| `Library_Type` | text | JLCPCB library type, Basic, Preferred or Extended |
-| `Description` | text | Part description |
-| `Datasheet` | text | Datasheet URL |
-| `Price` | real | Unit price in USD, at the feed's first price break |
-| `Stock` | integer | Units in stock when the snapshot was made |
-| `Category` | text | First and second category, joined with ` / ` |
-
-Databases made for other tools, including the raw kicad-jlcpcb-tools and yaqwsx
-files and the one KiCAD MCP Server builds, use different tables and won't work
-here. The JLCPCB tools refuse a path to one of those and say which table or column
-is missing. In v0.14.1 they fail with an SQL error such as `no such table` or
-`no such column` instead. Either way, set the path to a new file or leave it empty,
-then run `download_jlcpcb_database`.
-
-A file may hold more than this. Extra columns in `components` and extra tables are
-ignored, so one file can serve another tool too, as long as it has every column in
-the table above.
+`konnect datasheets deny` takes it back. Your AI cannot turn this on through
+Konnect. Your AI app may have web tools of its own, which Konnect does not
+control.
 
 ## Requirements
 
-- KiCad 10 (Windows is the most-tested platform; macOS works from the release
+- KiCad 11 (Windows is the most-tested platform; macOS works from the release
   binaries — see the [macOS section](#macos) above. Linux passes the automated
   tests but hasn't had per-platform QA yet)
 - On Linux, the downloads need x86_64 with glibc 2.35 or newer, such as
   Ubuntu 22.04 or Debian 12 and later. The schematic viewer also needs
   WebKitGTK 4.1 and libsoup 3.
 - `kicad-cli` (ships with KiCad — used for exports, ERC, DRC)
-- For PCB tools: KiCad running with the target board open (IPC API)
+- KiCad can be open or closed. To let Konnect work in an open window, turn on
+  **Preferences → Plugins → Enable KiCad API**
+- For autorouting: Freerouting (`konnect freerouting install`) and Java 25 or newer
 
 ## License
 
@@ -369,21 +349,19 @@ Questions about business licensing: [chris@orchis.ai](mailto:chris@orchis.ai).
 **Plugin doesn't appear in KiCad** — install via the Plugin and Content Manager (not
 manual copy), then restart KiCad.
 
-**PCB tools return "KiCad must be running with the requested board open"** — open KiCad
-with that board first; most PCB tools talk to the running PCB editor. Only an
-unreachable KiCad, or one with no board open in its PCB editor, produces that
-message: if KiCad is running with the board and the tool
-refuses anyway, the error is the tool's own reason for refusing.
-`place_component` can fall back to a closed board file when no KiCad process
-is reachable.
+**"Konnect needs KiCad 11"** — the KiCad it found is older. Install KiCad 11, or,
+if you have it, set `kicad_cli` to its `kicad-cli` (below).
 
-**"kicad-cli not found"** — common install paths are auto-detected; set the path
-explicitly in the plugin settings dialog, in a `settings.json` beside the binary,
-or in a `konnect.toml` in the working directory. (A file under any other name
-works only when passed with `--config`.)
+**"symbol … not found", or KiCad has no library table** — open KiCad 11 once and
+accept the default libraries, then ask your AI to try again.
 
-See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for socket setup, tools
-that don't appear after `load_toolset`, and transaction recovery. Still stuck?
+**"kicad-cli not found"** — common install paths are auto-detected. For another
+one, set `kicad_cli` in `%APPDATA%\konnect\config.toml` on Windows,
+`~/Library/Application Support/konnect/config.toml` on macOS, or
+`~/.config/konnect/config.toml` on Linux.
+
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) for socket setup, open
+windows that block an edit, and recovery. Still stuck?
 [Open an issue](https://github.com/Orchis-ai-LLC/Konnect-EDA/issues).
 
 ## Support
